@@ -1,0 +1,21 @@
+=== uname -r ===
+6.12.121-G7-jugaros
+=== Boot Banner (journalctl -k -b | grep JugarOS) ===
+Dec 12 18:04:18 JugarOs kernel: JugarOS - Group 7 - Roll Nos: 242816, 242789, 242768, 242714
+=== g7_test ===
+=== JugarOS Group 7 Syscall Tests ===
+
+[1] g7_procinfo(self) -> ret=0
+    PID=4525 PPID=4521 UID=1000 GID=1000 COMM=g7_test NICE=0
+
+[2] g7_info() -> ret=0
+    OS=JugarOS Group=7 TimeSlice=200ms MemThresh=80MB DevBuf=4KB
+
+[3] g7_procinfo_pid(1) -> ret=0
+    PID=1 PPID=0 UID=0 GID=0 COMM=systemd NICE=0
+
+[4] g7_procinfo_pid(0) [expect -1 / EINVAL] -> ret=-1 errno=22 (Invalid argument)
+[5] g7_procinfo_pid(999999) [expect -1 / ESRCH] -> ret=-1 errno=3 (No such process)
+[6] g7_procinfo(NULL) [expect -1 / EFAULT] -> ret=-1 errno=14 (Bad address)
+[7] g7_info(NULL) [expect -1 / EFAULT] -> ret=-1 errno=14 (Bad address)
+[8] g7_procinfo_pid(1, NULL) [expect -1 / EFAULT] -> ret=-1 errno=14 (Bad address)

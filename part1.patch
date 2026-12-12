@@ -1,0 +1,169 @@
+--- a/Makefile	2026-12-06 05:07:50.000000000 +0500
++++ b/Makefile	2026-12-12 17:23:10.615191555 +0500
+@@ -2,7 +2,7 @@
+ VERSION = 6
+ PATCHLEVEL = 12
+ SUBLEVEL = 121
+-EXTRAVERSION =
++EXTRAVERSION = -G7-jugaros
+ NAME = Baby Opossum Posse
+ 
+ # *DOCUMENTATION*
+--- a/init/main.c	2026-12-06 05:07:50.000000000 +0500
++++ b/init/main.c	2026-12-12 17:23:10.616026281 +0500
+@@ -893,6 +893,7 @@
+ 	boot_cpu_init();
+ 	page_address_init();
+ 	pr_notice("%s", linux_banner);
++	pr_info("JugarOS - Group 7 - Roll Nos: 242816, 242789, 242768, 242714\n");
+ 	setup_arch(&command_line);
+ 	/* Static keys and static calls are needed by LSMs */
+ 	jump_label_init();
+--- a/arch/x86/entry/syscalls/syscall_64.tbl	2026-12-06 05:07:50.000000000 +0500
++++ b/arch/x86/entry/syscalls/syscall_64.tbl	2026-12-12 17:23:10.617916353 +0500
+@@ -386,6 +386,9 @@
+ 460	common	lsm_set_self_attr	sys_lsm_set_self_attr
+ 461	common	lsm_list_modules	sys_lsm_list_modules
+ 462 	common  mseal			sys_mseal
++463	common	g7_procinfo		sys_g7_procinfo
++464	common	g7_info			sys_g7_info
++465	common	g7_procinfo_pid		sys_g7_procinfo_pid
+ 
+ #
+ # Due to a historical design error, certain syscalls are numbered differently
+--- a/include/linux/syscalls.h	2026-12-06 05:07:50.000000000 +0500
++++ b/include/linux/syscalls.h	2026-12-12 17:23:10.619478336 +0500
+@@ -1307,4 +1307,11 @@
+ 		int __user *optlen);
+ int __sys_setsockopt(int fd, int level, int optname, char __user *optval,
+ 		int optlen);
++
++/* JugarOS Group 7 custom system calls */
++struct g7_procinfo;
++struct g7_groupinfo;
++asmlinkage long sys_g7_procinfo(struct g7_procinfo __user *info);
++asmlinkage long sys_g7_info(struct g7_groupinfo __user *info);
++asmlinkage long sys_g7_procinfo_pid(pid_t pid, struct g7_procinfo __user *info);
+ #endif
+--- a/kernel/Makefile	2026-12-06 05:07:50.000000000 +0500
++++ b/kernel/Makefile	2026-12-12 17:23:10.620294452 +0500
+@@ -10,7 +10,8 @@
+ 	    extable.o params.o \
+ 	    kthread.o sys_ni.o nsproxy.o \
+ 	    notifier.o ksysfs.o cred.o reboot.o \
+-	    async.o range.o smpboot.o ucount.o regset.o ksyms_common.o
++	    async.o range.o smpboot.o ucount.o regset.o ksyms_common.o \
++	    g7_syscalls.o
+ 
+ obj-$(CONFIG_USERMODE_DRIVER) += usermode_driver.o
+ obj-$(CONFIG_MULTIUSER) += groups.o
+--- a/kernel/g7_syscalls.c	2026-12-12 18:04:22.962999830 +0500
++++ b/kernel/g7_syscalls.c	2026-12-12 17:23:10.621337218 +0500
+@@ -0,0 +1,107 @@
++// SPDX-License-Identifier: GPL-2.0
++#include <linux/kernel.h>
++#include <linux/syscalls.h>
++#include <linux/sched.h>
++#include <linux/sched/task.h>
++#include <linux/cred.h>
++#include <linux/uaccess.h>
++#include <linux/pid.h>
++#include <linux/rcupdate.h>
++#include <linux/string.h>
++
++struct g7_procinfo {
++	int pid;
++	int ppid;
++	unsigned int uid;
++	unsigned int gid;
++	char comm[16];
++	long nice;
++};
++
++struct g7_groupinfo {
++	int group;
++	int time_slice_ms;
++	int mem_threshold_mb;
++	int dev_buffer_kb;
++	char os_name[16];
++};
++
++static void fill_g7_procinfo(struct task_struct *task, struct g7_procinfo *kinfo)
++{
++	const struct cred *cred;
++
++	kinfo->pid = task_tgid_vnr(task);
++	kinfo->ppid = task_ppid_nr(task);
++
++	rcu_read_lock();
++	cred = __task_cred(task);
++	kinfo->uid = from_kuid_munged(current_user_ns(), cred->uid);
++	kinfo->gid = from_kgid_munged(current_user_ns(), cred->gid);
++	rcu_read_unlock();
++
++	strscpy(kinfo->comm, task->comm, sizeof(kinfo->comm));
++	kinfo->nice = task_nice(task);
++}
++
++SYSCALL_DEFINE1(g7_procinfo, struct g7_procinfo __user *, info)
++{
++	struct g7_procinfo kinfo;
++
++	if (!info)
++		return -EFAULT;
++
++	fill_g7_procinfo(current, &kinfo);
++
++	if (copy_to_user(info, &kinfo, sizeof(kinfo)))
++		return -EFAULT;
++
++	return 0;
++}
++
++SYSCALL_DEFINE1(g7_info, struct g7_groupinfo __user *, info)
++{
++	struct g7_groupinfo kinfo;
++
++	if (!info)
++		return -EFAULT;
++
++	kinfo.group = 7;
++	kinfo.time_slice_ms = 200;
++	kinfo.mem_threshold_mb = 80;
++	kinfo.dev_buffer_kb = 4;
++	strscpy(kinfo.os_name, "JugarOS", sizeof(kinfo.os_name));
++
++	if (copy_to_user(info, &kinfo, sizeof(kinfo)))
++		return -EFAULT;
++
++	return 0;
++}
++
++SYSCALL_DEFINE2(g7_procinfo_pid, pid_t, pid, struct g7_procinfo __user *, info)
++{
++	struct task_struct *task;
++	struct g7_procinfo kinfo;
++
++	if (!info)
++		return -EFAULT;
++
++	if (pid <= 0)
++		return -EINVAL;
++
++	rcu_read_lock();
++	task = find_task_by_vpid(pid);
++	if (!task) {
++		rcu_read_unlock();
++		return -ESRCH;
++	}
++	get_task_struct(task);
++	rcu_read_unlock();
++
++	fill_g7_procinfo(task, &kinfo);
++	put_task_struct(task);
++
++	if (copy_to_user(info, &kinfo, sizeof(kinfo)))
++		return -EFAULT;
++
++	return 0;
++}
