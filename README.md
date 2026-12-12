@@ -24,3 +24,6 @@ sudo dmesg | grep JugarOS
 ./g7_test
 ```
 See `test_log.txt` for real verification outputs and `BUILDLOG.md` for full step-by-step logs and AI-use declaration.
+
+## Verification Screenshot (`uname -r`, Boot Banner & `./g7_test`)
+![JugarOS Part 1 Verification](screenshots/part1_verification.png)
