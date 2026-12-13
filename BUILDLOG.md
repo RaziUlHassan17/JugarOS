@@ -90,3 +90,12 @@
 - **VM setup & troubleshooting:** Used AI assistance to configure `E:\JugarOS-VM\JugarOS.vmx` (adjusting `virtualHW.version = "20"` for VMware 17.0.0), set up NAT port forwarding for SSH (`127.0.0.1:2222`), and monitor disk space so `E:` stayed well above 12 GB.
 - **Kernel configuration & build:** Used AI assistance to automate `make localmodconfig`, disable debug symbols (`CONFIG_DEBUG_INFO_NONE=y`) and signing keys, and capture real build/boot logs.
 - **Code & testing:** Used AI assistance to draft `kernel/g7_syscalls.c`, wire `syscall_64.tbl`/`syscalls.h`/`kernel/Makefile`, write `g7_test.c`, and generate `part1.patch` and documentation (`BUILDLOG.md`, `README.md`). All code was compiled, booted, and verified live on `6.12.121-G7-jugaros`, and is understood for viva defense.
+
+## Kernel Source Download
+- Source: Linux 6.12.121
+- Official source: kernel.org
+- Archive: linux-6.12.121.tar.xz
+- Downloaded size: 149187860 bytes
+- Archive format: XZ
+- Download completed: 13 December 2026
+- Extraction location: ~/kernel-src/linux-6.12.121
