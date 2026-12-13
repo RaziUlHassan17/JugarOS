@@ -99,3 +99,31 @@
 - Archive format: XZ
 - Download completed: 13 December 2026
 - Extraction location: ~/kernel-src/linux-6.12.121
+
+## Stage 7 — Part 4: Device Driver and I/O
+
+### Implementation
+- Created a Linux character device driver: `part4/group_dev.c`.
+- Registered the device as `/dev/group7`.
+- Implemented read and write operations.
+- Implemented `GROUP7_IOCTL_CLEAR` to clear the device buffer.
+- Added mutex synchronization for shared buffer access.
+- Added a wait queue for blocking reads.
+- Added non-blocking read support.
+- Created a user-space test program: `part4/devtest.c`.
+
+### Build and Verification
+- Kernel: `6.12.121-G7-jugaros`
+- Kernel module: `group_dev.ko`
+- Device node: `/dev/group7`
+- User-space test: `devtest`
+
+### Actual Test Results
+- Device opened successfully.
+- 14 bytes written and read back correctly.
+- IOCTL successfully cleared 15 bytes.
+- Two concurrent writer processes completed.
+- All 20 messages were retrieved successfully.
+- All six tests passed.
+
+Detailed results are recorded in `test_log.txt`.
